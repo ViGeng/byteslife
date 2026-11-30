@@ -1,0 +1,100 @@
+name: Release
+run-name: Release ${{ github.ref_name }}
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Read the version from the tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "The release tag must use vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Test the tagged sources
+        run: |
+          bash Tests/Scripts/signing.sh
+          swift test --disable-netrc --disable-keychain
+
+      - name: Package and verify the universal app
+        run: |
+          ./scripts/package-app.sh --version "$VERSION" --universal
+          cd dist
+          plist=ByteLife.app/Contents/Info.plist
+          if [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" != com.vigeng.bytelife ||
+                "$(plutil -extract CFBundleShortVersionString raw "$plist")" != "$VERSION" ]]; then
+            echo "The packaged bundle identifier or version is incorrect." >&2
+            exit 1
+          fi
+          for arch in arm64 x86_64; do
+            lipo ByteLife.app/Contents/MacOS/ByteLifeApp -verify_arch "$arch"
+          done
+          codesign --verify --strict --all-architectures ByteLife.app
+          zip="ByteLife-$VERSION.zip"
+          ditto -c -k --keepParent ByteLife.app "$zip"
+          shasum -a 256 "$zip" > "$zip.sha256"
+
+      - name: Publish the verified release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          commit="$(git rev-parse HEAD)"
+          zip="ByteLife-$VERSION.zip"
+          marker="<!-- bytelife-release-commit: $commit -->"
+          remote_refs="$(git ls-remote --exit-code origin "refs/tags/$tag" "refs/tags/$tag^{}")"
+          if [[ "$(awk 'END {print $1}' <<< "$remote_refs")" != "$commit" ]]; then
+            echo "The remote tag no longer identifies the tested commit." >&2
+            exit 1
+          fi
+
+          if release="$(gh release view "$tag" --json isDraft,body,assets)"; then
+            if ! jq -e --arg marker "$marker" '(.body | split("\n") | index($marker)) != null' <<< "$release" >/dev/null; then
+              echo "The existing release belongs to a different commit." >&2
+              exit 1
+            fi
+            if [[ "$(jq -r '.isDraft' <<< "$release")" == false ]]; then
+              # A successful rerun verifies the published zip against its own checksum.
+              digest="$(jq -er --arg zip "$zip" '.assets[] | select(.name == $zip) | .digest' <<< "$release")"
+              published="$(gh release download "$tag" --pattern "$zip.sha256" --output -)"
+              if [[ ! "$digest" =~ ^sha256:[[:xdigit:]]{64}$ || "$published" != "${digest#sha256:}  $zip" ]]; then
+                echo "The published checksum does not match GitHub's asset digest." >&2
+                exit 1
+              fi
+              echo "The published release already contains the verified asset."
+              exit 0
+            fi
+            # A previous upload may have stopped while the release was still a draft.
+            gh release upload "$tag" "$zip" "$zip.sha256" --clobber
+            gh release edit "$tag" --draft=false
+          else
+            notes='This universal app runs on Apple Silicon and Intel Macs with macOS 14 or later. Install with `brew install --cask vigeng/tap/bytelife`.'
+            gh release create "$tag" "$zip" "$zip.sha256" --verify-tag --target "$commit" \
+              --title "ByteLife $VERSION" --generate-notes \
+              --notes "$(printf '%s\n\n%s' "$notes" "$marker")"
+          fi

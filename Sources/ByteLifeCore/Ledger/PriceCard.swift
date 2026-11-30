@@ -50,12 +50,31 @@ public struct AICostSummary: Equatable, Sendable {
     public let total: Double
     /// Tokens (all channels) belonging to unpriced models, excluded from `total`.
     public let unpricedTokens: Int64
+    /// Historical rollups can contain usage recorded before model attribution began.
+    public let hasUnattributedUsage: Bool
 
-    public init(asOf: String, models: [AIModelCost], total: Double, unpricedTokens: Int64) {
+    public init(asOf: String, models: [AIModelCost], total: Double, unpricedTokens: Int64,
+                hasUnattributedUsage: Bool = false) {
         self.asOf = asOf
         self.models = models
         self.total = total
         self.unpricedTokens = unpricedTokens
+        self.hasUnattributedUsage = hasUnattributedUsage
+    }
+
+    private var hasUncoveredUsage: Bool { hasUnattributedUsage || unpricedTokens > 0 }
+    private var hasPricedUsage: Bool { models.contains { $0.tokens > 0 && $0.cost != nil } }
+
+    public var displayLabel: String {
+        hasUncoveredUsage && hasPricedUsage ? "Priced subtotal" : "Notional cost (list)"
+    }
+
+    public var displayAmount: String {
+        hasUncoveredUsage && !hasPricedUsage ? "Cost unavailable" : PriceCard.dollars(total)
+    }
+
+    public var attributionDisclosure: String? {
+        hasUnattributedUsage ? "Some usage lacks model details." : nil
     }
 
     /// The disclosure line for excluded tokens, e.g. "2.1K tokens unpriced", or nil when none were.
@@ -147,11 +166,18 @@ public struct PriceCard: Sendable {
     /// input channel (see `AIModelTotal.cacheInclusiveInputSources`), so billing raw input plus cacheRead
     /// would charge cached context at 110 percent of the input rate instead of the honest cache-read
     /// rate. Unmatched rows book as unpriced: excluded from the total, disclosed by token count.
-    public func cost(of rows: [AIModelTotal]) -> AICostSummary {
+    public func cost(of rows: [AIModelTotal], recordedTotals: [MetricKind: Int64] = [:]) -> AICostSummary {
         var models: [AIModelCost] = []
         var total = 0.0
         var unpriced: Int64 = 0
+        // Each stored channel retains its source's raw counts. Adding those channels together
+        // would count cached input twice for some providers when the source is unknown.
+        var attributed: [MetricKind: Int64] = [:]
         for row in rows {
+            attributed[.aiInputTokens, default: 0] += row.input
+            attributed[.aiOutputTokens, default: 0] += row.output
+            attributed[.aiCacheReadTokens, default: 0] += row.cacheRead
+            attributed[.aiCacheCreationTokens, default: 0] += row.cacheCreation
             if let price = price(forModel: row.model) {
                 let cost = (Double(row.uncachedInput) * price.input
                     + Double(row.output) * price.output
@@ -165,7 +191,11 @@ public struct PriceCard: Sendable {
             }
         }
         models.sort(by: AICostSummary.displayOrder)
-        return AICostSummary(asOf: asOf, models: models, total: total, unpricedTokens: unpriced)
+        let missingAttribution = recordedTotals.contains { kind, count in
+            kind.family == .ai && count > attributed[kind, default: 0]
+        }
+        return AICostSummary(asOf: asOf, models: models, total: total, unpricedTokens: unpriced,
+                             hasUnattributedUsage: missingAttribution)
     }
 
     // MARK: - Formatting

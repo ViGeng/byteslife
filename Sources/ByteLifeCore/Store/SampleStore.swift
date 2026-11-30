@@ -674,7 +674,28 @@ public final class SampleStore: @unchecked Sendable {
     /// bars via the pure `DayStory` model.
     public func hourlySeries(kinds: [MetricKind], dayEpoch: Int64) throws -> [MetricKind: [Int64]] {
         guard !kinds.isEmpty else { return [:] }
-        return try queue.sync {
+        var result = Dictionary(uniqueKeysWithValues: kinds.map { ($0, [Int64](repeating: 0, count: 24)) })
+        try readDaySamples(dayEpoch: dayEpoch, kinds: kinds) { minute, kind, value in
+            guard (0..<1440).contains(minute) else { return }
+            result[kind]?[minute / 60] += value
+        }
+        return result
+    }
+
+    /// Reads the hourly activity shown together on the day overview, retaining gaps in each channel.
+    public func workingHours(forDayEpoch dayEpoch: Int64, calendar: Calendar = .current) throws -> WorkingHours {
+        let kinds = WorkingHours.Lane.allCases.flatMap(\.kinds)
+        var minutes: [Int: [MetricKind: Int64]] = [:]
+        try readDaySamples(dayEpoch: dayEpoch, kinds: kinds) { minute, kind, value in
+            minutes[minute, default: [:]][kind] = value
+        }
+        return WorkingHours(dayEpoch: dayEpoch, minutes: minutes, calendar: calendar)
+    }
+
+    private func readDaySamples(
+        dayEpoch: Int64, kinds: [MetricKind], visit: (Int, MetricKind, Int64) -> Void
+    ) throws {
+        try queue.sync {
             let placeholders = Array(repeating: "?", count: kinds.count).joined(separator: ",")
             let stmt = try prepare("""
                 SELECT minute, kind, value FROM samples
@@ -685,24 +706,14 @@ public final class SampleStore: @unchecked Sendable {
             for (i, kind) in kinds.enumerated() {
                 bindText(stmt, Int32(2 + i), kind.rawValue)
             }
-            var result = Dictionary(
-                uniqueKeysWithValues: kinds.map { ($0, [Int64](repeating: 0, count: 24)) }
-            )
-            while true {
-                let rc = sqlite3_step(stmt)
-                if rc == SQLITE_ROW {
-                    let hour = Int(sqlite3_column_int(stmt, 0)) / 60
-                    guard hour >= 0, hour < 24 else { continue }
-                    guard let raw = sqlite3_column_text(stmt, 1) else { continue }
-                    guard let kind = MetricKind(rawValue: String(cString: raw)) else { continue }
-                    result[kind]?[hour] += sqlite3_column_int64(stmt, 2)
-                } else if rc == SQLITE_DONE {
-                    break
-                } else {
-                    throw SQLiteError.from(db: db, code: rc)
+            var rc = sqlite3_step(stmt)
+            while rc == SQLITE_ROW {
+                if let kind = MetricKind(rawValue: columnText(stmt, 1)) {
+                    visit(Int(sqlite3_column_int(stmt, 0)), kind, sqlite3_column_int64(stmt, 2))
                 }
+                rc = sqlite3_step(stmt)
             }
-            return result
+            guard rc == SQLITE_DONE else { throw SQLiteError.from(db: db, code: rc) }
         }
     }
 

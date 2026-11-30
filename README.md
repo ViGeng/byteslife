@@ -54,6 +54,12 @@ The **General Ledger** has two ways to browse your records.
 - **By Date** opens a day, week, or month with an overview of Traffic, Storage, Cognition, Mechanics, Exposure, and Other. Open a module for its totals and details. Today's receipt is provisional. Each day closes automatically at midnight into an immutable, hash-stamped receipt. Use **View receipt** to share, save as PDF or image, or print it. The all-time trial balance opens from the sidebar.
 - **By Metric** shows daily totals as a trend or a calendar heatmap. Choose a metric and a 30-, 90-, or 365-day window, then page into earlier history. You can open the matching date from the trend or click a recorded day in the heatmap. Days without a sample are shown separately from recorded zero values.
 
+In **By Date**, each **Day** opens with **Working hours**. Select an hour to read its keystrokes, AI tokens and attentive time together. Each row marks its own peak, so you can see whether your busiest typing hour coincided with your heaviest AI usage. [See a sample day.](docs/screenshots/working-hours.png)
+
+**Week** and **Month** open with a comparison against the previous calendar period. Each metric uses only dates with readings in both periods. For example, on Thursday the weekly comparison uses completed days from Monday through Wednesday. The **Matched days** column shows how many of those days contributed to each row. [See a sample week.](docs/screenshots/week-comparison.png)
+
+The **Cognition** view and new receipts show **Cost unavailable** when ByteLife recorded AI usage but cannot price any of it. If it can price some usage, **Priced subtotal** shows the amount covered by the price card.
+
 Under **By Date** → **Day** → **Traffic**, **By connection** shows received, sent, and total bytes for each connection. After you enable Wi-Fi names, a phone hotspot or a 5G router joined over Wi-Fi appears under its network name. Figures include local transfers. Connection history starts when ByteLife begins collecting it. Wi-Fi bytes that cannot be assigned to a name appear under **Unknown Wi-Fi network**.
 
 ## Privacy
@@ -74,13 +80,15 @@ ByteLife asks for **Input Monitoring** when you enable Mechanics from the panel 
 
 Needs macOS 14+ and a Swift 6 toolchain.
 
-Build and open the development app with this command.
+Build, install and open the development app with this command.
 
 ```sh
-./scripts/package-app.sh --dev
+./scripts/install-dev.sh
 ```
 
-This builds and opens `dist/ByteLife Dev.app`, marked **DEV** in the menu bar. Run the same command after an edit to rebuild and restart it. The development app uses its own macOS permissions and stores its test data in `~/Library/Application Support/ByteLife Dev/`. If the build uses ad hoc signing, macOS may ask you to grant permissions again after a rebuild.
+The installer puts `ByteLife Dev.app` in `~/Applications` and restarts the dev app after a rebuild. It shows **DEV** in the menu bar and keeps its own permissions and database. You can choose another directory with `--destination DIRECTORY` or install without opening the app with `--no-launch`.
+
+The installer tries the optional `ByteLife Local` signing identity and automatically uses ad hoc signing if that fails. With ad hoc signing, macOS may ask you to grant permissions again after a rebuild. Setting `BYTELIFE_DEV_SIGN_IDENTITY` to a specific identity makes that identity required.
 
 ```sh
 swift build           # build the package
@@ -88,9 +96,21 @@ swift test            # run the core test suite
 ./scripts/package-app.sh   # assemble an ad-hoc-signed dist/ByteLife.app
 ```
 
+Local builds use the nearest release tag when it is available. A source copy without tags uses `VERSION` as a fallback. Pass `--version X.Y.Z` to the packager to select a version explicitly.
+
 The architecture is a small core plus per-metric collectors: one resident menu bar process hosts in-process Swift collector modules behind a shared protocol, each with its own availability state, all writing normalized samples into a local SQLite store with minute and daily rollups. All the logic lives in `Sources/ByteLifeCore/` and is covered by tests; `Sources/ByteLifeApp/` is a thin SwiftUI shell.
 
-`scripts/release.sh` publishes a version end to end: it builds, zips, cuts a GitHub release on this repo, and updates the cask in [vigeng/homebrew-tap](https://github.com/ViGeng/homebrew-tap).
+## Releasing a version
+
+From a clean `main` checkout containing the changes you want to publish, run the release script with the new version. This example publishes version 0.11.0.
+
+```sh
+./scripts/release.sh 0.11.0
+```
+
+The script pushes `main` and the version tag together. The tag starts a macOS GitHub Actions job that tests the project and builds a universal app for Apple Silicon and Intel. GitHub publishes the ZIP and its SHA-256 checksum. The local script waits for the job, verifies the asset and updates the Homebrew cask. The maintainer needs Git push access to the app repository and a GitHub CLI login with write access to the tap.
+
+If the local script is interrupted after the push, use `./scripts/release.sh --resume 0.11.0` for that version. If the CI job failed, inspect its logs and rerun it on GitHub before resuming.
 
 ## Design and background
 

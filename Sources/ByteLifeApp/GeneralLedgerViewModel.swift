@@ -21,6 +21,8 @@ final class GeneralLedgerViewModel: ObservableObject {
     @Published private(set) var selectedStory: DayStory?
     /// The selected aggregate period's daily series and ledger figures.
     @Published private(set) var selectedPeriodStory: PeriodStory?
+    @Published private(set) var selectedWorkingHours: WorkingHours?
+    @Published private(set) var selectedComparison: PeriodComparison?
     @Published private(set) var selectedTotals: [MetricKind: Int64] = [:]
     /// The selected day's (or aggregate period's) accessory accounts: energy, focus, files, hosts, and the
     /// session/unlock memos. Day granularity carries the energy hourly bars; aggregates are figure-only.
@@ -166,7 +168,9 @@ final class GeneralLedgerViewModel: ObservableObject {
 
     /// Builds the selected day's module charts and details from its totals and series.
     private func loadDayDetail() {
+        selectedComparison = nil
         guard let day = selectedDay else {
+            selectedWorkingHours = nil
             selectedStory = nil
             selectedTotals = [:]
             selectedAuxiliary = nil
@@ -175,8 +179,10 @@ final class GeneralLedgerViewModel: ObservableObject {
             selectedComposite = nil
             return
         }
-        let totals = (try? store.totals(forDayEpoch: day)) ?? [:]
+        let dayTotals = try? store.totals(forDayEpoch: day)
+        let totals = dayTotals ?? [:]
         selectedTotals = totals
+        selectedWorkingHours = try? store.workingHours(forDayEpoch: day)
         let hourly = (try? store.hourlySeries(
             kinds: DayStory.hourlyKinds + [.energyMilliwattHours], dayEpoch: day
         )) ?? [:]
@@ -198,11 +204,15 @@ final class GeneralLedgerViewModel: ObservableObject {
 
         // The COGNITION card's fine-grained view: the day's per-model token totals, its session stats,
         // and the notional cost of the day's rows at bundled list prices.
-        let modelTotals = (try? store.aiModelTotals(dayEpoch: day)) ?? []
+        let modelTotals = try? store.aiModelTotals(dayEpoch: day)
         let sessionStats = (try? store.aiSessionStats(dayEpoch: day)) ?? AISessionStats(count: 0, averageLength: 0, longestLength: 0)
+        let cost: AICostSummary? = if let dayTotals, let modelTotals {
+            PriceCard.bundled.cost(of: modelTotals, recordedTotals: dayTotals)
+        } else {
+            nil
+        }
         selectedCognition = CognitionBreakdown.build(
-            modelTotals: modelTotals, sessionStats: sessionStats,
-            cost: PriceCard.bundled.cost(of: modelTotals)
+            modelTotals: modelTotals ?? [], sessionStats: sessionStats, cost: cost
         )
 
         // Sensor details: the five per-minute gauge curves for the day and the count memos from the
@@ -222,8 +232,10 @@ final class GeneralLedgerViewModel: ObservableObject {
 
     /// Uses cached per-day rollups for the period charts and loads its model and sensor details.
     private func loadPeriodDetail() {
+        selectedWorkingHours = nil
         guard let id = selectedGroupID,
               let group = periodGroups.first(where: { $0.id == id }) else {
+            selectedComparison = nil
             selectedPeriodStory = nil
             selectedTotals = [:]
             selectedAuxiliary = nil
@@ -234,18 +246,9 @@ final class GeneralLedgerViewModel: ObservableObject {
         }
         // The Composite is a day figure; an aggregate period carries none.
         selectedComposite = nil
-        // The period's model rows in one batched query; pricing the summed rows equals combining the
-        // daily figures (costs are linear in the token counts), so no per-day cost queries are needed.
-        let modelTotals = (try? store.aiModelTotals(dayEpochs: group.dayEpochs)) ?? []
-        let periodCost = modelTotals.isEmpty ? nil : PriceCard.bundled.cost(of: modelTotals)
-        selectedPeriodStory = PeriodStory.build(
-            label: group.label,
-            dayEpochs: group.dayEpochs,
-            totalsByDay: totalsByDay,
-            stampsByDay: stampsByDay,
-            aiCost: periodCost
+        selectedComparison = PeriodComparison(
+            granularity: group.granularity, anchorDay: group.id, totalsByDay: totalsByDay
         )
-
         // The aggregate accessory accounts: sum the accessory totals and the distinct-host counts across
         // member days, and merge the per-day focus rows into one period-wide top list. Figure-only (no
         // hourly bars), all from the cached per-day maps with no fresh store query.
@@ -271,8 +274,22 @@ final class GeneralLedgerViewModel: ObservableObject {
 
         // The aggregate COGNITION breakdown sums per-model totals across days; sessions are a day figure,
         // so an aggregate carries no session memo. The cost is the same summary the period story carries.
+        let modelTotals = try? store.aiModelTotals(dayEpochs: group.dayEpochs)
+        let hasPeriodTotals = group.dayEpochs.allSatisfy { totalsByDay[$0] != nil }
+        let periodCost: AICostSummary? = if hasPeriodTotals, let modelTotals {
+            PriceCard.bundled.cost(of: modelTotals, recordedTotals: summed)
+        } else {
+            nil
+        }
+        selectedPeriodStory = PeriodStory.build(
+            label: group.label,
+            dayEpochs: group.dayEpochs,
+            totalsByDay: totalsByDay,
+            stampsByDay: stampsByDay,
+            aiCost: periodCost
+        )
         selectedCognition = CognitionBreakdown.build(
-            modelTotals: modelTotals, sessionStats: nil,
+            modelTotals: modelTotals ?? [], sessionStats: nil,
             cost: periodCost
         )
 

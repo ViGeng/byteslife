@@ -140,7 +140,7 @@ final class ReceiptComposerTests: XCTestCase {
 
     func testTokenSectionBooksNotionalCostAtListPrices() {
         let text = composeGolden().text
-        XCTAssertTrue(text.contains("Notional cost (list)"))
+        XCTAssertTrue(text.contains("Priced subtotal"))
         XCTAssertTrue(text.contains("$18.79"))
         // The list-price framing with the card's as-of date, once on the surface.
         XCTAssertTrue(text.contains("At list prices as of"))

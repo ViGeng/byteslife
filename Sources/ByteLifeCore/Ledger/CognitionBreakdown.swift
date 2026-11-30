@@ -48,7 +48,7 @@ public struct CognitionBreakdown: Equatable, Sendable {
 
     /// The card's cost-line figure ("$12.34"), the priced total over the whole period.
     public var costLine: String? {
-        cost.map { PriceCard.dollars($0.total) }
+        cost?.displayAmount
     }
 
     /// The footnote every cost surface carries once — the list-price framing with its as-of date — plus
@@ -56,8 +56,8 @@ public struct CognitionBreakdown: Equatable, Sendable {
     public var costDisclosure: String? {
         guard let cost else { return nil }
         let framing = "at list prices, as of \(cost.asOf)"
-        guard let unpriced = cost.unpricedDisclosure else { return framing }
-        return "\(framing) · \(unpriced)"
+        return [framing, cost.unpricedDisclosure, cost.attributionDisclosure]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Builds the breakdown from the model ledger totals (any order — the builder ranks and caps them),

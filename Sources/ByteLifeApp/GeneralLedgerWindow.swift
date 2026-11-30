@@ -239,6 +239,16 @@ struct GeneralLedgerView: View {
                     if let dateModule {
                         LedgerModuleView(vm: vm, module: dateModule)
                     } else {
+                        if vm.granularity == .day {
+                            if let hours = vm.selectedWorkingHours {
+                                WorkingHoursView(hours: hours)
+                            } else {
+                                Text("Hourly activity could not be loaded. Refresh the ledger to try again.")
+                                    .foregroundStyle(dim)
+                            }
+                        } else if let comparison = vm.selectedComparison {
+                            PeriodComparisonView(comparison: comparison)
+                        }
                         moduleOverview
                         if vm.granularity.isAggregate, let story = vm.selectedPeriodStory {
                             daysInPeriod(story.days)

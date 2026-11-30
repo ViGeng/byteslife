@@ -151,11 +151,9 @@ public struct Reconciler {
         let composite = Composite.build(dayEpoch: dayEpoch, todayTotals: totals, history: history)
         let trailing = trailingDays.prefix(Reconciler.trailingWindow).map { history[$0] ?? [:] }
         let comment = MarginNotes.comment(today: totals, trailing: trailing, composite: composite)
-        // The day's notional AI cost at bundled list prices, booked in the receipt's Token Account.
-        // This read must throw like `totals` does: swallowing a storage error here would immortalize a
-        // silently zeroed "Notional cost (list) $0.00" in the insert-once receipt. Aborting lets a later
-        // close retry with the real rows. (An empty row set on a healthy store is a genuine $0.00 day.)
-        let aiCost = PriceCard.bundled.cost(of: try store.aiModelTotals(dayEpoch: dayEpoch))
+        // A failed read aborts the close so a later tick can retry with the actual model rows.
+        let aiCost = PriceCard.bundled.cost(of: try store.aiModelTotals(dayEpoch: dayEpoch),
+                                            recordedTotals: totals)
         // The accessory figures the AUXILIARY section books: distinct hosts and the day's top app come
         // from their own tables (the samples dictionary cannot carry the per-app or per-host dimension).
         let distinctHosts = (try? store.distinctHosts(dayEpoch: dayEpoch)) ?? 0

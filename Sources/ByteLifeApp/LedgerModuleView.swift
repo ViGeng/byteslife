@@ -158,8 +158,8 @@ struct LedgerModuleView: View {
                     }
                 }
             }
-            if let cost = cognition.costLine {
-                figure("Notional cost", cost)
+            if let cost = cognition.cost {
+                figure(cost.displayLabel, cost.displayAmount)
             }
             if let disclosure = cognition.costDisclosure {
                 Text(disclosure).font(.caption).foregroundStyle(dim)

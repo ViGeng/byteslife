@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import ByteLifeCore
+import Combine
 
 /// Identifier for the Receipt scene, shared by the `WindowGroup` declaration and the toolbars that open it.
 enum ReceiptWindow {

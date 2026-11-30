@@ -132,6 +132,7 @@ final class PriceCardTests: XCTestCase {
         ])
         XCTAssertEqual(summary.total, 1.0, accuracy: 1e-9)
         XCTAssertEqual(summary.unpricedTokens, 2_100)
+        XCTAssertEqual(summary.displayLabel, "Priced subtotal")
         XCTAssertEqual(summary.unpricedDisclosure, "2.1K tokens unpriced")
         let unknown = summary.models.first { $0.model == "unknown" }
         XCTAssertNil(unknown?.cost)
@@ -141,6 +142,30 @@ final class PriceCardTests: XCTestCase {
     func testFullyPricedDayHasNoDisclosure() {
         let summary = PriceCard.bundled.cost(of: [row(model: "claude-fable-5", input: 100)])
         XCTAssertNil(summary.unpricedDisclosure)
+    }
+
+    func testCostIsUnavailableWhenAllModelRowsLackPrices() {
+        let summary = PriceCard.bundled.cost(of: [row(model: "unknown", output: 800)],
+                                             recordedTotals: [.aiOutputTokens: 800])
+        XCTAssertEqual(summary.displayAmount, "Cost unavailable")
+        XCTAssertEqual(summary.unpricedTokens, 800)
+        XCTAssertFalse(summary.hasUnattributedUsage)
+    }
+
+    func testCoverageUsesRecordedChannelsForCacheInclusiveSources() {
+        let rows = [row(source: "codex", model: "gpt-5.4", input: 1_000_000, cacheRead: 800_000)]
+        var totals: [MetricKind: Int64] = [.aiInputTokens: 1_000_000, .aiCacheReadTokens: 800_000]
+        let complete = PriceCard.bundled.cost(of: rows, recordedTotals: totals)
+        XCTAssertEqual(complete.displayLabel, "Notional cost (list)")
+        XCTAssertEqual(complete.displayAmount, "$0.70")
+        XCTAssertFalse(complete.hasUnattributedUsage)
+
+        totals[.aiCacheCreationTokens] = 300
+        let partial = PriceCard.bundled.cost(of: rows, recordedTotals: totals)
+        XCTAssertEqual(partial.displayLabel, "Priced subtotal")
+        XCTAssertEqual(partial.displayAmount, "$0.70")
+        XCTAssertTrue(partial.hasUnattributedUsage)
+        XCTAssertEqual(partial.unpricedTokens, 0)
     }
 
     func testPricedRowsOrderBeforeUnpriced() {

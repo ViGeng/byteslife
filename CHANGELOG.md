@@ -141,3 +141,21 @@ ByteLife 0.10.0 brings date and metric browsing, daily trends and calendar heatm
 The plan was to remove Homebrew's legacy postflight warning from the cask and future releases.
 
 The cask and release script now use Homebrew's structured postflight steps for ByteLife's existing quarantine cleanup. Homebrew 7.0.16 ran the step against a temporary app bundle, removed the test attribute, and preserved the code signature.
+
+## 2026-11-30 17:38 CET · Working hours and period comparisons
+
+The plan was to make recorded activity easier to inspect by hour and compare across weeks and months. The Day overview now shows hourly keystrokes, AI tokens and attentive time. The Week and Month overviews compare matching dates and show how many recorded days contributed to each metric. The Cognition view and new receipts disclose incomplete AI pricing.
+
+The app built and all 477 package tests passed. The optional receipt generator reproduced the reference receipt byte for byte. Both new views were inspected in offscreen macOS windows with synthetic data. Swift formatting checks passed for the six new source and test files.
+
+## 2026-11-30 17:55 CET · Local installation and tag-based releases
+
+The plan was to fix the receipt timer warnings and give local development and public releases separate commands. The receipt window now imports Combine directly. The dev installer builds and opens ByteLife Dev in the user's Applications folder. The release command pushes the selected commit and version tag together. GitHub Actions builds the universal release ZIP, and the local command verifies its checksum before updating Homebrew.
+
+A clean production build completed without warnings, and all 477 package tests passed. The dev installer installed a signed bundle in a temporary Applications directory. The workflow's packaging step produced a signed Intel and Apple Silicon app with a matching ZIP checksum. Actionlint passed, and temporary Git repositories exercised release, retry and failure handling. Verification used local simulations for GitHub publication and the tap update.
+
+## 2026-11-30 18:00 CET · Dev installer signing fallback
+
+The installer stopped after a successful build when the optional signer returned error -26276. The fix retries with ad hoc signing whenever the optional identity fails and preserves the failure when a caller explicitly requires an identity.
+
+A regression test reproduced the reported diagnostic. A temporary install exercised the fallback and passed strict signature verification. The dev app was also installed with ad hoc signing and confirmed running from the default Applications directory.

@@ -99,6 +99,13 @@ final class CognitionBreakdownTests: XCTestCase {
                        "at list prices, as of 2026-07-07 · 1.0K tokens unpriced")
     }
 
+    func testHistoricalUsageWithoutModelDetailsShowsUnavailableCost() {
+        let cost = PriceCard.bundled.cost(of: [], recordedTotals: [.aiOutputTokens: 4_000])
+        let breakdown = CognitionBreakdown.build(modelTotals: [], sessionStats: nil, cost: cost)
+        XCTAssertEqual(breakdown.costLine, "Cost unavailable")
+        XCTAssertTrue(breakdown.costDisclosure?.contains("Some usage lacks model details.") == true)
+    }
+
     /// Without a cost summary every cost surface stays off: no column labels, no line, no footnote.
     func testCostSurfacesAbsentWithoutASummary() {
         let breakdown = CognitionBreakdown.build(

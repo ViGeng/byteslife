@@ -354,6 +354,18 @@ Status: executed 2026-07-10 (see CHANGELOG.md, iteration 10a). Approved 2026-07-
 
 ---
 
+# Implementation plan for Ledger browsing (2026-11-30)
+
+1. The Day view will gain a Working Hours chart over the minute samples already on disk. A reader can select an hour and compare keystrokes, AI tokens and attentive time in their own units. The chart will distinguish local hours across daylight saving changes.
+2. The Week and Month views will gain a comparison with the preceding calendar period. Each metric will compare matching days with recorded values on both sides. The view will show the date ranges and coverage and exclude the current unfinished day.
+3. The Cognition view and newly composed receipts will report whether the recorded usage can be priced. Partial coverage will show a priced subtotal. Usage with no applicable prices or model records will show an unavailable estimate.
+
+The hourly view uses attentive time as its third series because existing installations already record it. Commit activity depends on the Workshop collector described below.
+
+All three changes are implemented. Tests cover receipt pricing, local clock changes and comparisons across unequal months and time zones. Both views were also rendered with sample data.
+
+---
+
 # Iteration 11 (queued behind 10): the deeper record
 
 Status: approved 2026-07-07 from founder feedback (git stats, and event-grain records with metadata so insights like working peaks stay derivable). One migration, schema v6, carries both halves. Schema v5 adds daily connection traffic. Version 0.10.0.

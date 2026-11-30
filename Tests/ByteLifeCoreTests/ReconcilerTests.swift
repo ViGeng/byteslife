@@ -32,6 +32,9 @@ final class ReconcilerTests: XCTestCase {
         XCTAssertEqual(receipt.stamp, "BALANCED")
         XCTAssertEqual(receipt.contentHash.count, 16)
         XCTAssertTrue(receipt.receiptText.contains("test-mac"))
+        XCTAssertTrue(receipt.receiptText.contains("Cost unavailable"))
+        XCTAssertTrue(receipt.receiptText.contains("Some usage lacks model details."))
+        XCTAssertFalse(receipt.receiptText.contains("$0.00"))
 
         // The stored row round-trips identically.
         let stored = try XCTUnwrap(store.reconciliation(forDayEpoch: dayEpoch(today)))
@@ -113,7 +116,7 @@ final class ReconcilerTests: XCTestCase {
     }
 
     /// The full close path books the iteration-10 lines: the notional cost with its list-price framing
-    /// (a day with no model rows values honestly at $0.00) and the Composite line, which reads its
+    /// (a day without recorded AI usage values at $0.00) and the Composite line, which reads its
     /// collecting state while the baseline is short instead of faking a number.
     func testReconcileBooksCostAndCompositeLines() throws {
         let (store, dir) = try TempStore.make()
@@ -328,6 +331,7 @@ final class ReconcilerTests: XCTestCase {
         XCTAssertTrue(text.contains("DAY OPEN — FIGURES AS OF 00:30"))
         XCTAssertTrue(text.contains("test-mac"))
         XCTAssertTrue(text.contains("Notional cost (list)"))
+        XCTAssertTrue(text.contains("Cost unavailable"))
         XCTAssertFalse(text.contains("Content hash"))
         XCTAssertNil(try store.reconciliation(forDayEpoch: dayEpoch(today)))
         XCTAssertEqual(try store.reconciledDayEpochs(), [])

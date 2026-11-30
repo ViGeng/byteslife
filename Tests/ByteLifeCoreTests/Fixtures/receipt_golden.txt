@@ -11,7 +11,7 @@ TOKEN ACCOUNT
   Tokens Receivable   Cr           7,560
   Cache memo             1.2M w / 3.4M r
   Exchange rate                 1.80 : 1
-  Notional cost (list)            $18.79
+  Priced subtotal                 $18.79
   At list prices as of        2026-07-07
   Tokens unpriced                    760
 ----------------------------------------
@@ -52,5 +52,5 @@ Composite vs 28-day median: 200
 ----------------------------------------
               * BALANCED *
 ----------------------------------------
-Content hash            29703aa9b0955989
+Content hash            fb868e84a1e062ee
 ========================================

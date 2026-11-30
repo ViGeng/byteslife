@@ -200,10 +200,13 @@ public enum ReceiptComposer {
         // A valuation, not a bill: what the day's tokens would cost at pay-as-you-go list prices, with
         // the card's as-of date, and tokens no card prices disclosed rather than silently zeroed.
         if let cost {
-            lines.append(entry("Notional cost (list)", "", PriceCard.dollars(cost.total)))
+            lines.append(row("  " + cost.displayLabel, cost.displayAmount))
             lines.append(entry("At list prices as of", "", cost.asOf))
             if cost.unpricedTokens > 0 {
                 lines.append(entry("Tokens unpriced", "", ByteFormatting.tokens(cost.unpricedTokens)))
+            }
+            if let disclosure = cost.attributionDisclosure {
+                lines.append("  " + disclosure)
             }
         }
         lines.append(thinRule())
