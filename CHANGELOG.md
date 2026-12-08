@@ -165,3 +165,7 @@ A regression test reproduced the reported diagnostic. A temporary install exerci
 The plan was to make the Input Monitoring request visible and update the README screenshot to match the panel after the overview chart was removed.
 
 The Mechanics card now shows **Enable Input Monitoring…** and **Open System Settings** when it needs permission. The card offers a reset if macOS suppresses the prompt. The refreshed screenshot shows the per-channel charts and the permission button. The build passed, with 476 tests passing and one optional fixture generator skipped. The panel was rendered with sample data in the permission needed, recovery, and granted states.
+
+## 2026-12-08 15:02 CET · ByteLife 0.10.1
+
+The plan is to ship the Mechanics permission fix as a patch release. This version also includes hourly activity, comparisons across weeks and months, and clearer labels for incomplete AI cost estimates. The release uses the universal macOS bundle for Apple Silicon and Intel. The ZIP excludes macOS extended attributes.

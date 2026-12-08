@@ -25,7 +25,7 @@ brew install --cask bytelife
 
 That is the whole thing. The cask clears the Gatekeeper quarantine on install, so the app opens straight away. ByteLife is ad-hoc signed and not notarized (it is a personal project, not a paid Developer ID build), so if your Homebrew has `HOMEBREW_REQUIRE_TAP_TRUST` set, run `brew trust vigeng/tap` once after tapping.
 
-Prefer to download the zip from [Releases](https://github.com/ViGeng/byteslife/releases) by hand? Remove the quarantine attribute yourself afterward:
+If you download the zip for [ByteLife 0.10.1](https://github.com/ViGeng/byteslife/releases/tag/v0.10.1) directly, remove the quarantine attribute after installing it.
 
 ```sh
 xattr -cr /Applications/ByteLife.app
@@ -125,7 +125,7 @@ The Ledger framing is not decorative. Three of the five families really are pair
 
 ## Status
 
-ByteLife is at version 0.10.0 and actively developed. Version 0.10.0 reorganizes the General Ledger by date and metric, adds daily trends and heatmaps, and puts connection totals in Traffic. Traffic, storage, cognition, exposure, and mechanics all collect and render; the Ledger, the self-keeping books, receipts, and the General Ledger window are in place. Version 0.9.0 added the honest numbers: a steady trailing-window token rate on the COGNITION dial, the notional AI dollar cost at list prices, and the BYTELIFE COMPOSITE, a market-style index that compares each day against its own 28-day median instead of pretending tokens and bytes can be added. Version 0.9.1 dropped the reconcile ritual: days close themselves at midnight, historical days backfill in arrears so every recorded day carries a receipt, the open day renders a provisional receipt at any moment, and receipts print. On the roadmap: git and calendar activity, and multi-device support. It has no cloud sync, accounts, goals, streaks, or telemetry, by design.
+ByteLife 0.10.1 makes the Mechanics permission request visible and adds hourly activity, comparisons across weeks and months, and clearer labels for incomplete AI cost estimates. Version 0.10.0 reorganizes the General Ledger by date and metric, adds daily trends and heatmaps, and puts connection totals in Traffic. Traffic, storage, cognition, exposure, and mechanics all collect and render; the Ledger, the self-keeping books, receipts, and the General Ledger window are in place. Version 0.9.0 added the honest numbers: a steady trailing-window token rate on the COGNITION dial, the notional AI dollar cost at list prices, and the BYTELIFE COMPOSITE, a market-style index that compares each day against its own 28-day median instead of pretending tokens and bytes can be added. Version 0.9.1 dropped the reconcile ritual: days close themselves at midnight, historical days backfill in arrears so every recorded day carries a receipt, the open day renders a provisional receipt at any moment, and receipts print. On the roadmap: git and calendar activity, and multi-device support. It has no cloud sync, accounts, goals, streaks, or telemetry, by design.
 
 ---
 

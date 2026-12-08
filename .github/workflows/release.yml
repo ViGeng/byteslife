@@ -55,7 +55,7 @@ jobs:
           done
           codesign --verify --strict --all-architectures ByteLife.app
           zip="ByteLife-$VERSION.zip"
-          ditto -c -k --keepParent ByteLife.app "$zip"
+          ditto -c -k --norsrc --keepParent ByteLife.app "$zip"
           shasum -a 256 "$zip" > "$zip.sha256"
 
       - name: Publish the verified release
