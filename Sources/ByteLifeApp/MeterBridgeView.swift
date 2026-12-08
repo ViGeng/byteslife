@@ -321,7 +321,12 @@ struct MeterBridgeView: View {
             .foregroundStyle(LatticePalette.dim(scheme))
 
             if let tag = channel.uncalibratedTag {
-                uncalibratedRow(tag: tag, needsPermission: channel.needsPermission, color: color)
+                Text(tag)
+                    .font(.system(size: 9, design: .monospaced).weight(.medium))
+                    .foregroundStyle(color.opacity(0.7))
+            }
+            if channel.kind == .mechanics && channel.needsPermission {
+                inputPermissionActions
             }
         }
         .padding(8)
@@ -376,42 +381,30 @@ struct MeterBridgeView: View {
         .frame(height: 3)
     }
 
-    private func uncalibratedRow(tag: String, needsPermission: Bool, color: Color) -> some View {
-        HStack {
-            Text(tag)
-                .font(.system(size: 9, design: .monospaced).weight(.medium))
-                .foregroundStyle(color.opacity(0.7))
-                .lineLimit(1)
-            Spacer()
-            if needsPermission {
-                Menu {
-                    Button("Grant Permission…") { viewModel.requestInputPermission() }
-                    // Revealed once a Grant returned with the grant still absent (macOS suppresses the
-                    // repeat prompt): resets the TCC decision so the prompt genuinely fires again, and
-                    // surfaces an alert if tccutil itself fails.
-                    if viewModel.inputPromptSuppressed {
-                        Button("Reset permission state…") {
-                            // The reset runs off the main actor (tccutil + a blocking prompt request);
-                            // only the failure alert lands back here.
-                            Task {
-                                if let exitCode = await viewModel.resetInputPermission() {
-                                    PermissionsHint.presentResetFailure(exitCode: exitCode)
-                                }
-                            }
+    private var inputPermissionActions: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Button("Enable Input Monitoring…", action: viewModel.requestInputPermission)
+                    .buttonStyle(.borderedProminent)
+                Button("Open System Settings", action: PermissionsHint.openInputMonitoringSettings)
+                    .buttonStyle(.link)
+            }
+            if viewModel.inputPromptSuppressed {
+                Text(PermissionsHint.searchInstruction)
+                    .foregroundStyle(LatticePalette.dim(scheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Reset permission state…") {
+                    Task {
+                        if let exitCode = await viewModel.resetInputPermission() {
+                            PermissionsHint.presentResetFailure(exitCode: exitCode)
                         }
                     }
-                    Button("Open System Settings (search “Input Monitoring”)…") {
-                        PermissionsHint.openInputMonitoringSettings()
-                    }
-                } label: {
-                    Text("calibrate")
-                        .font(.system(size: 9, design: .monospaced))
                 }
-                .menuStyle(.borderlessButton)
-                .foregroundStyle(color)
-                .fixedSize(horizontal: true, vertical: false)
+                .buttonStyle(.link)
             }
         }
+        .font(.caption)
+        .controlSize(.small)
     }
 
     // MARK: - Exposure card

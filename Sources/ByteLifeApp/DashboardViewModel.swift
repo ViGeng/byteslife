@@ -39,8 +39,7 @@ final class DashboardViewModel: ObservableObject {
     /// disclose that the toggle is unavailable rather than silently doing nothing.
     @Published private(set) var launchAtLoginAvailable: Bool = true
     /// Set once a Grant attempt returned with the grant still absent (macOS suppressed the repeat prompt).
-    /// The MECHANICS calibrate menu then reveals the "Reset permission state…" affordance. Cleared once a
-    /// reset re-raises the prompt.
+    /// The MECHANICS card then shows recovery options. A successful reset clears the flag.
     @Published private(set) var inputPromptSuppressed = false
 
     private static let openInterval: TimeInterval = 2
