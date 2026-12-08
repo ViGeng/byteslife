@@ -7,7 +7,7 @@
 <p align="center">A native macOS menu bar app that tracks your digital life in bytes:<br>AI tokens, network, disk, screen time, and input, all under one roof.</p>
 
 <p align="center">
-  <img src="docs/screenshots/panel-flow.png" width="360" alt="The ByteLife menu bar panel, a live Byte Flow dashboard">
+  <img src="docs/screenshots/panel-flow.png" width="360" alt="The ByteLife menu bar panel with per-channel charts and an Enable Input Monitoring button on the Mechanics card">
 </p>
 
 ByteLife lives in your menu bar and keeps a running account of the digital side of your day. Click the icon and the **Byte Flow** deck drops down: a live, chart-led dashboard of five channels updating in real time. Behind it sits a double-entry **Ledger** that keeps its own books: every day closes itself at midnight into an immutable receipt you can view, share, save, or print at any time. Everything is measured locally, and the app records counts, never contents.
@@ -47,7 +47,7 @@ Plus a deck of auxiliary accounts kept *also on the books*: energy drawn (measur
 
 ## Two surfaces
 
-The **panel** is the live view. It opens fully formed with warm rates, animates figures as they climb, carries a LIVE toggle, and lets each channel pick its own chart window from 30 minutes up to 24 hours (or a custom work window). The hero number is the day's posted byte volume; the channels below it each show a live rate, a sparkline, a peak mark, and the day's directional totals.
+The **panel** is the live view. It opens with current rates and a LIVE toggle. The header shows the day's posted byte volume and the combined traffic and disk rate. Each rate card has a sparkline with its own chart window, from 30 minutes to 24 hours or a custom work window.
 
 The **General Ledger** has two ways to browse your records.
 
@@ -74,7 +74,9 @@ ByteLife is local-first and records **counts, never contents**.
 
 ## Permissions
 
-ByteLife asks for **Input Monitoring** when you enable Mechanics from the panel and for **Location Services** when you select **Enable Wi-Fi names** in the General Ledger. Wi-Fi and Ethernet totals work without Location Services. Bluetooth counting stays dormant until a future release adds an explicit opt-in.
+To enable Mechanics, open the menu bar panel and select **Enable Input Monitoring…** on the Mechanics card. If the prompt does not appear, select **Open System Settings**, search for **Input Monitoring**, and enable ByteLife there. You can also use **Reset permission state…** to make macOS show the prompt again.
+
+ByteLife asks for **Location Services** when you select **Enable Wi-Fi names** in the General Ledger. Wi-Fi and Ethernet totals work without Location Services. Bluetooth counting stays dormant until a future release adds an explicit opt-in.
 
 ## Building from source
 

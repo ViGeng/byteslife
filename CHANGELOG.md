@@ -159,3 +159,9 @@ A clean production build completed without warnings, and all 477 package tests p
 The installer stopped after a successful build when the optional signer returned error -26276. The fix retries with ad hoc signing whenever the optional identity fails and preserves the failure when a caller explicitly requires an identity.
 
 A regression test reproduced the reported diagnostic. A temporary install exercised the fallback and passed strict signature verification. The dev app was also installed with ad hoc signing and confirmed running from the default Applications directory.
+
+## 2026-12-08 14:26 CET · Mechanics permission and the panel screenshot
+
+The plan was to make the Input Monitoring request visible and update the README screenshot to match the panel after the overview chart was removed.
+
+The Mechanics card now shows **Enable Input Monitoring…** and **Open System Settings** when it needs permission. The card offers a reset if macOS suppresses the prompt. The refreshed screenshot shows the per-channel charts and the permission button. The build passed, with 476 tests passing and one optional fixture generator skipped. The panel was rendered with sample data in the permission needed, recovery, and granted states.
